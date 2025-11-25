@@ -1,0 +1,42 @@
+25 November 2025
+# StockAhead Backend Guide
+
+This document explains how the backend of StockAhead works and the recent fixes applied to it.
+
+## Overview
+The backend is built using **FastAPI**, a modern, fast (high-performance) web framework for building APIs with Python. It serves two main purposes:
+1.  Providing a list of available stocks.
+2.  Fetching historical stock data and generating price predictions.
+
+## Key Files
+
+### 1. `main.py` (The API Server)
+This file is the entry point of the backend application.
+
+*   **FastAPI App Initialization**: We create an instance of `FastAPI` to handle web requests.
+*   **CORS (Cross-Origin Resource Sharing)**: 
+    *   Web browsers block frontend websites from calling backends on different ports by default for security.
+    *   We configured `CORSMiddleware` to allow requests from your frontend running on `http://localhost:5173` and `http://localhost:5174`.
+    *   *Fix Applied*: We added `http://localhost:5174` to the allowed origins list to support the frontend when it switches ports.
+*   **Endpoints (Routes)**:
+    *   `GET /`: A simple health check returning `{"message": "StockAhead API is running"}`.
+    *   `GET /api/stocks`: Returns a list of supported stocks (e.g., AAPL, TSLA).
+    *   `GET /api/stock/{symbol}`: Accepts a stock symbol (like 'AAPL'), calls the logic in `model.py`, and returns the history and prediction.
+    *   *Fix Applied*: These routes were accidentally deleted during an edit. We restored them to ensure the frontend can fetch data.
+
+### 2. `model.py` (Data & Logic)
+This file handles the "business logic" and machine learning.
+
+*   **Data Fetching (`get_stock_data`)**:
+    *   Uses the `yfinance` library to download 20 years of historical stock data from Yahoo Finance.
+    *   Formats the data into a list of `{date, price}` objects for the frontend chart.
+*   **Prediction Logic**:
+    *   Uses `scikit-learn`'s `LinearRegression` model.
+    *   It takes the last **126 trading days** (approx. 6 months) of data.
+    *   It fits a straight line through these prices to determine the trend.
+    *   It predicts the price for the "next day" based on this line.
+    *   If the predicted price is higher than the last closing price, it predicts an "Increase"; otherwise, a "Decrease".
+
+## Summary of Recent Fixes
+1.  **Restored Missing Code**: The API endpoints in `main.py` were missing, causing "404 Not Found" errors. These were added back.
+2.  **CORS Update**: The allowed origins were updated to ensure the frontend can connect regardless of whether it starts on port 5173 or 5174.
